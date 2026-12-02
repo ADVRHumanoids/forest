@@ -90,7 +90,7 @@ def install_package(pkg: str,
         if os.path.exists(dep_builddir):
 
             # already built and user asked not to rebuild it
-            if skip_rebuild and dep.name in skip_rebuild:
+            if skip_rebuild is True or (skip_rebuild and dep.name in skip_rebuild):
                 pprint(f'depends on {dep} -> build found, skipping rebuild (--skip-rebuild)')
                 continue
 

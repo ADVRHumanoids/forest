@@ -65,6 +65,12 @@ class SkipTests(unittest.TestCase):
         self.assertEqual(self._run(built_dirs=['dep'], skip_rebuild={'other'}),
                          ['dep', 'top'])
 
+    def test_skip_rebuild_all_does_not_rebuild_built_dep(self):
+        self.assertEqual(self._run(built_dirs=['dep'], skip_rebuild=True), ['top'])
+
+    def test_skip_rebuild_all_builds_missing_dep(self):
+        self.assertEqual(self._run(skip_rebuild=True), ['dep', 'top'])
+
     def test_skip_never_applies_to_requested_package(self):
         self.assertEqual(self._run(skip={'top'}, skip_rebuild={'top'}), ['dep', 'top'])
 

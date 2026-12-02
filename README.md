@@ -87,7 +87,9 @@ optional arguments:
                         built, not checked)
   --skip-rebuild RECIPE [RECIPE ...]
                         do not rebuild these dependencies if already built
-                        (they are still built if missing)
+                        (they are still built if missing); without arguments,
+                        applies to all dependencies (place it after the
+                        recipe names)
   --uninstall           uninstall recipe
   --clean               uninstall recipe and remove build
   --pwd PWD, -p PWD     user password to be used when sudo permission is
