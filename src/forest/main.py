@@ -301,7 +301,6 @@ def _do_main(resources):
         # perform required installation for each requested recipe;
         # install_package uses an internal cache to avoid re-building
         # packages that were already built earlier in this run
-        success = True
         for recipe in args.recipe:
             ok = install_package(pkg=recipe,
                                  srcroot=_forest_dirs.srcroot,
@@ -314,9 +313,10 @@ def _do_main(resources):
                                  src_only=args.src_only
                                  )
             if not ok:
-                success = False
+                print(f'[forest] failed to build {recipe}, aborting', file=sys.stderr)
+                return False
 
-        return success
+        return True
 
     return True
 

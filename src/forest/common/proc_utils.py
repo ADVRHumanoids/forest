@@ -60,15 +60,22 @@ def call_process(args: typing.List[str] = None,
                                 executable=executable,
                                 universal_newlines=True)
         
+        # the child's output must be drained while it runs: waiting first
+        # would deadlock as soon as it fills the pipe buffer (~64KB), e.g. a
+        # chatty wget
         lines = []
+        output = ''
         if update_regrex_pattern is not None:
             lines = _progress_bar(pr, update_regrex_pattern)
-            
-        if pr.wait(timeout=timeout) != 0:
+            pr.wait(timeout=timeout)
+        else:
+            output, _ = pr.communicate(timeout=timeout)
+
+        if pr.returncode != 0:
             if lines:
                 print_utils.log_file.writelines(lines)
             else:
-                print_utils.log_file.write(pr.stdout.read())
+                print_utils.log_file.write(output)
             
             if print_on_error and not verbose:
                 print_utils.log_file.seek(0)  # go to the beginning of the file
