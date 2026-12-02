@@ -39,7 +39,9 @@ def install_package(pkg: str,
                     reconfigure=False, 
                     no_deps=False,
                     src_only=False,
-                    rosdep=False):
+                    rosdep=False,
+                    skip=None,
+                    skip_rebuild=None):
     
     """
     Fetch a recipe file from the default path using the given package name, 
@@ -76,17 +78,27 @@ def install_package(pkg: str,
             pprint(f'skipping dependency {dep}')
             continue
 
+        # explicitly skipped dependency: never fetched nor built
+        if skip and dep.name in skip:
+            pprint(f'skipping dependency {dep} (--skip)')
+            continue
+
         # this dependency build directory name (if exists)
         dep_builddir = os.path.join(buildroot, dep.name)
 
         # if dependency is built by this ws, trigger build
         if os.path.exists(dep_builddir):
-            
+
+            # already built and user asked not to rebuild it
+            if skip_rebuild and dep.name in skip_rebuild:
+                pprint(f'depends on {dep} -> build found, skipping rebuild (--skip-rebuild)')
+                continue
+
             # dependency found and built by forest -> trigger build
             pprint(f'depends on {dep} -> build found, building..')   
 
             ok = install_package(dep.name, srcroot, buildroot, installdir,
-                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep)   
+                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep, skip=skip, skip_rebuild=skip_rebuild)   
 
             if not ok:
                 pprint(f'failed to build dependency {dep}')
@@ -110,7 +122,7 @@ def install_package(pkg: str,
             
             # note: reconfigure needed if there's build but not install
             ok = install_package(dep.name, srcroot, buildroot, installdir,
-                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep)
+                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep, skip=skip, skip_rebuild=skip_rebuild)
 
             if not ok:
                 pprint(f'failed to install dependency {dep}')

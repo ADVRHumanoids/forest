@@ -82,6 +82,12 @@ optional arguments:
                         specify additional cmake args to be appended to each
                         recipe (leading -D must be omitted)
   --no-deps, -n         skip dependency fetch and build step
+  --skip RECIPE [RECIPE ...]
+                        skip these dependencies entirely (not fetched, not
+                        built, not checked)
+  --skip-rebuild RECIPE [RECIPE ...]
+                        do not rebuild these dependencies if already built
+                        (they are still built if missing)
   --uninstall           uninstall recipe
   --clean               uninstall recipe and remove build
   --pwd PWD, -p PWD     user password to be used when sudo permission is

@@ -88,6 +88,7 @@ def install_system_deps(packages: list[str], verbose: bool = False) -> bool:
     
     print(f'[sys_deps] installing system packages via {manager}: {packages}')
     cmd = _system_install_cmd(manager, packages)
+    print(f'[sys_deps] running {" ".join(cmd)} (this may take a while)')
     return proc_utils.call_process(args=cmd, verbose=verbose, print_on_error=True)
 
 
@@ -97,7 +98,7 @@ def install_pip_deps(packages: list[str], verbose: bool = False) -> bool:
         return True
 
     cmd = ['python', '-m', 'pip', 'install'] + packages
-    print(f'[sys_deps] installing pip packages: {packages}')
+    print(f'[sys_deps] running {" ".join(cmd)} (this may take a while)')
     return proc_utils.call_process(args=cmd, verbose=verbose)
 
 
@@ -155,5 +156,5 @@ def install_rosdep_deps(srcdir: str, verbose: bool = False) -> bool:
     if distro:
         cmd += ['--rosdistro', distro]
 
-    print(f'[sys_deps] installing rosdep dependencies for {srcdir}')
+    print(f'[sys_deps] running {" ".join(cmd)} (this may take a while)')
     return proc_utils.call_process(args=cmd, verbose=verbose, print_on_error=True)

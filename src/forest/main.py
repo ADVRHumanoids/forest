@@ -103,6 +103,10 @@ def _do_main(resources):
                              help='tag override: mapping file (*.lock, *.yaml, *.yml, *.json), single tag for one recipe, or pkg:=tag entries')
     grow_parser.add_argument('--blacklist', required=False, nargs='+', default=[], metavar='RECIPE',
                              help='when growing all source packages from the workspace root, skip these recipes')
+    grow_parser.add_argument('--skip', required=False, nargs='+', default=[], metavar='RECIPE',
+                             help='skip these dependencies entirely (not fetched, not built, not checked)')
+    grow_parser.add_argument('--skip-rebuild', required=False, nargs='+', default=[], metavar='RECIPE',
+                             help='do not rebuild these dependencies if already built (they are still built if missing)')
     grow_parser.add_argument('--rosdep', required=False, action='store_true', help='after cloning, install system dependencies of ROS packages (package.xml, also nested) via rosdep; requires "rosdep init" and "rosdep update"')
     grow_parser.add_argument('--pkg-manager', required=False, default=None,
                              choices=['apt', 'dnf', 'pacman', 'brew', 'conda'],
@@ -320,7 +324,9 @@ def _do_main(resources):
                                  reconfigure=args.force_reconfigure,
                                  no_deps=args.no_deps,
                                  src_only=args.src_only,
-                                 rosdep=args.rosdep
+                                 rosdep=args.rosdep,
+                                 skip=set(args.skip),
+                                 skip_rebuild=set(args.skip_rebuild)
                                  )
             if not ok:
                 print(f'[forest] failed to build {recipe}, aborting', file=sys.stderr)
