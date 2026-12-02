@@ -12,6 +12,7 @@ Supported package managers (``--pkg-manager`` CLI flag):
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 
@@ -98,3 +99,61 @@ def install_pip_deps(packages: list[str], verbose: bool = False) -> bool:
     cmd = ['python', '-m', 'pip', 'install'] + packages
     print(f'[sys_deps] installing pip packages: {packages}')
     return proc_utils.call_process(args=cmd, verbose=verbose)
+
+
+# ---------------------------------------------------------------------------
+# rosdep
+# ---------------------------------------------------------------------------
+
+_ROSDEP_DEFAULT_LIST = '/etc/ros/rosdep/sources.list.d/20-default.list'
+_IGNORE_MARKERS = ('CATKIN_IGNORE', 'COLCON_IGNORE', 'AMENT_IGNORE')
+
+
+def _rosdep_cache_dir() -> str:
+    ros_home = os.environ.get('ROS_HOME', os.path.expanduser('~/.ros'))
+    return os.path.join(ros_home, 'rosdep', 'sources.cache')
+
+
+def check_rosdep_ready() -> str | None:
+    """Return an error message if rosdep is missing, not initialised
+    (``rosdep init``) or not updated (``rosdep update``); None if ready."""
+    if shutil.which('rosdep') is None:
+        return ('rosdep not found; install it (e.g. "sudo apt install python3-rosdep")')
+
+    if not os.path.isfile(_ROSDEP_DEFAULT_LIST):
+        return (f'rosdep is not initialised ({_ROSDEP_DEFAULT_LIST} missing); '
+                'run "sudo rosdep init" first')
+
+    cache = _rosdep_cache_dir()
+    if not os.path.isdir(cache) or not os.listdir(cache):
+        return f'rosdep database not found in {cache}; run "rosdep update" first'
+
+    return None
+
+
+def has_ros_packages(srcdir: str) -> bool:
+    """True if *srcdir* contains a package.xml at any depth (nested packages
+    included); directories with a *_IGNORE marker and .git are skipped."""
+    for root, dirs, files in os.walk(srcdir):
+        if any(m in files for m in _IGNORE_MARKERS):
+            dirs[:] = []
+            continue
+        if 'package.xml' in files:
+            return True
+        dirs[:] = [d for d in dirs if d != '.git']
+    return False
+
+
+def install_rosdep_deps(srcdir: str, verbose: bool = False) -> bool:
+    """Run ``rosdep install`` on all ROS packages found (recursively) in
+    *srcdir*. Succeeds trivially if there are none."""
+    if not has_ros_packages(srcdir):
+        return True
+
+    cmd = ['rosdep', 'install', '--from-paths', srcdir, '--ignore-src', '-y']
+    distro = os.environ.get('ROS_DISTRO')
+    if distro:
+        cmd += ['--rosdistro', distro]
+
+    print(f'[sys_deps] installing rosdep dependencies for {srcdir}')
+    return proc_utils.call_process(args=cmd, verbose=verbose, print_on_error=True)

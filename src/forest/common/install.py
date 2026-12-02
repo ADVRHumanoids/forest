@@ -38,7 +38,8 @@ def install_package(pkg: str,
                     jobs: int,
                     reconfigure=False, 
                     no_deps=False,
-                    src_only=False):
+                    src_only=False,
+                    rosdep=False):
     
     """
     Fetch a recipe file from the default path using the given package name, 
@@ -85,7 +86,7 @@ def install_package(pkg: str,
             pprint(f'depends on {dep} -> build found, building..')   
 
             ok = install_package(dep.name, srcroot, buildroot, installdir,
-                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only)   
+                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep)   
 
             if not ok:
                 pprint(f'failed to build dependency {dep}')
@@ -109,7 +110,7 @@ def install_package(pkg: str,
             
             # note: reconfigure needed if there's build but not install
             ok = install_package(dep.name, srcroot, buildroot, installdir,
-                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only)
+                    buildtype, jobs, reconfigure, no_deps=no_deps, src_only=src_only, rosdep=rosdep)
 
             if not ok:
                 pprint(f'failed to install dependency {dep}')
@@ -142,7 +143,14 @@ def install_package(pkg: str,
     if not pkg.fetcher.fetch(srcdir):
         pprint('failed to fetch package')
         return False 
-    
+
+    # install system deps of (possibly nested) ROS packages via rosdep
+    if rosdep:
+        pprint('installing rosdep dependencies')
+        if not _sys_deps.install_rosdep_deps(srcdir, verbose=proc_utils.call_process_verbose):
+            pprint('failed to install rosdep dependencies')
+            return False
+
     # configure and build
     if src_only:
         pprint('src_only mode: will not build')

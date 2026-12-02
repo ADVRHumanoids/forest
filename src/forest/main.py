@@ -103,6 +103,7 @@ def _do_main(resources):
                              help='tag override: mapping file (*.lock, *.yaml, *.yml, *.json), single tag for one recipe, or pkg:=tag entries')
     grow_parser.add_argument('--blacklist', required=False, nargs='+', default=[], metavar='RECIPE',
                              help='when growing all source packages from the workspace root, skip these recipes')
+    grow_parser.add_argument('--rosdep', required=False, action='store_true', help='after cloning, install system dependencies of ROS packages (package.xml, also nested) via rosdep; requires "rosdep init" and "rosdep update"')
     grow_parser.add_argument('--pkg-manager', required=False, default=None,
                              choices=['apt', 'dnf', 'pacman', 'brew', 'conda'],
                              help='system package manager to use for system_depends (default: auto-detected)')
@@ -220,6 +221,14 @@ def _do_main(resources):
         from forest.common import sys_deps
         sys_deps.pkg_manager_override = args.pkg_manager
 
+    # rosdep must be ready before anything is cloned/built
+    if args.command == grow_cmd and args.rosdep:
+        from forest.common import sys_deps
+        err = sys_deps.check_rosdep_ready()
+        if err is not None:
+            print(f'[forest] error: {err}', file=sys.stderr)
+            return False
+
     # if required, add a recipe repository to the list of remotes
     if args.command == recipes_cmd:
         print('[forest] adding recipes...')
@@ -310,7 +319,8 @@ def _do_main(resources):
                                  jobs=args.jobs,
                                  reconfigure=args.force_reconfigure,
                                  no_deps=args.no_deps,
-                                 src_only=args.src_only
+                                 src_only=args.src_only,
+                                 rosdep=args.rosdep
                                  )
             if not ok:
                 print(f'[forest] failed to build {recipe}, aborting', file=sys.stderr)
