@@ -78,6 +78,8 @@ clone:
 | `recursive` | bool | no | `false` | init and update git submodules |
 | `ros_src` | bool/condition | no | — | symlink source into `ros_src/<pkgname>` for colcon/catkin builds |
 
+Git refs in `tag` and `tag_if` are read as strings. For example, `tag: 20.10` checks out `20.10` with the trailing zero intact.
+
 ### `type: deb`
 
 Installs a Debian/Ubuntu package via `apt`.

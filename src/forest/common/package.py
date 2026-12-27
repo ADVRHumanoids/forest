@@ -9,6 +9,20 @@ from forest.common.recipe import Cookbook
 from .dependency import Dependency
 
 
+class _RecipeLoader(yaml.SafeLoader):
+    def resolve(self, kind, value, implicit):
+        # PyYAML normally infers numbers before consulting path resolvers.
+        # A Git ref like 20.10 would already have lost its final zero.
+        path_types = self.resolver_exact_paths[-1]
+        if kind in path_types:
+            return path_types[kind]
+        return super().resolve(kind, value, implicit)
+
+
+_RecipeLoader.add_path_resolver(_RecipeLoader.DEFAULT_SCALAR_TAG, ['clone', 'tag'], str)
+_RecipeLoader.add_path_resolver(_RecipeLoader.DEFAULT_SCALAR_TAG, ['clone', 'tag_if', None], str)
+
+
 class BasicPackage:
 
     """
@@ -83,7 +97,7 @@ class Package(BasicPackage):
 
         name = os.path.splitext(os.path.basename(file))[0]
         with open(file, 'r') as f:
-            yaml_dict = yaml.safe_load(f.read())
+            yaml_dict = yaml.load(f, Loader=_RecipeLoader)
             if yaml_dict is None:
                 yaml_dict = dict()
             return Package.from_yaml(name=name, recipe=yaml_dict)
